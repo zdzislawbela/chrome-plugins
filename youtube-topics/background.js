@@ -9,10 +9,20 @@ const SCOPE = "https://www.googleapis.com/auth/youtube";
 
 // ---------- Włącznik (kliknięcie ikony) ----------
 
+// Na ikonie: "OFF" gdy wtyczka wyłączona, inaczej liczba nowych filmów z codziennego
+// przeglądu, których jeszcze nie zacząłeś oglądać.
 async function refreshBadge() {
-  const { enabled = true } = await chrome.storage.local.get("enabled");
-  await chrome.action.setBadgeBackgroundColor({ color: "#c00" });
-  await chrome.action.setBadgeText({ text: enabled ? "" : "OFF" });
+  const { enabled = true, newVideos = {} } = await chrome.storage.local.get(["enabled", "newVideos"]);
+  const fresh = Object.keys(newVideos).length;
+  await chrome.action.setBadgeBackgroundColor({ color: enabled ? "#065fd4" : "#c00" });
+  await chrome.action.setBadgeText({ text: !enabled ? "OFF" : fresh ? String(Math.min(fresh, 99)) : "" });
+  await chrome.action.setTitle({
+    title: !enabled
+      ? "YouTube Tematy: wyłączone (kliknij, aby włączyć)"
+      : fresh
+        ? `YouTube Tematy: ${fresh} nowych filmów z przeglądu`
+        : "YouTube Tematy: włącz / wyłącz",
+  });
 }
 
 chrome.action.onClicked.addListener(async () => {
@@ -152,6 +162,32 @@ async function videoDetails(ids) {
 }
 
 const ops = {
+  // Raport codziennego przeglądu (wysyła go Claude przez most na stronie).
+  // added: [{ topic, playlistId, videoId, title, channel, length, reason }]
+  // skipped: [{ topic, reason }], note: krótkie podsumowanie
+  async report({ added = [], skipped = [], note = "" }) {
+    const clean = (a) => (Array.isArray(a) ? a.slice(0, 50) : []);
+    const review = { at: Date.now(), added: clean(added), skipped: clean(skipped), note: String(note).slice(0, 500) };
+    const { newVideos = {} } = await chrome.storage.local.get("newVideos");
+    for (const v of review.added) if (v && v.videoId) newVideos[v.videoId] = review.at;
+    // Nieruszone przez 14 dni przestają być "nowe", żeby licznik nie rósł bez końca.
+    for (const [id, t] of Object.entries(newVideos)) if (review.at - t > 14 * 864e5) delete newVideos[id];
+    await chrome.storage.local.set({ lastReview: review, newVideos });
+    await refreshBadge();
+    return { ok: true };
+  },
+
+  // Film z przeglądu został zaczęty: znika z "Nowe" i z licznika na ikonie.
+  async seen({ videoId }) {
+    const { newVideos = {} } = await chrome.storage.local.get("newVideos");
+    if (videoId in newVideos) {
+      delete newVideos[videoId];
+      await chrome.storage.local.set({ newVideos });
+      await refreshBadge();
+    }
+    return { ok: true };
+  },
+
   // Czy jest Client ID i czy logowanie działa bez okna.
   async status() {
     const { clientId } = await chrome.storage.sync.get("clientId");

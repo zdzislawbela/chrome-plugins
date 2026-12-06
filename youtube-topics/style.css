@@ -318,3 +318,19 @@ html[data-ytt-on][data-ytt-home] #ytt-home {
   font-size: 14px;
   color: var(--ytt-fg2);
 }
+
+/* Pasek codziennego przeglądu */
+#ytt-home .ytt-review {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ytt-chip);
+  color: var(--ytt-fg);
+  font-size: 14px;
+  line-height: 1.5;
+}
+#ytt-home .ytt-review-missed { border-left: 4px solid #c00; }
+#ytt-home .ytt-review-details { margin-top: 6px; font-size: 13px; }
+#ytt-home .ytt-review-details summary { cursor: pointer; color: var(--ytt-link); }
+#ytt-home .ytt-review-details div { margin-top: 4px; }
+#ytt-home .ytt-badge-new { background: #065fd4; color: #fff; }

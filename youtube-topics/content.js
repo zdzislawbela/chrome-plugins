@@ -33,7 +33,7 @@
   // Most dla codziennego przeglądu Claude: skrypt uruchomiony na stronie youtube.com
   // wysyła { __ytt: "req", id, op, args } przez window.postMessage i dostaje odpowiedź
   // { __ytt: "res", id, result | error }. Udostępniamy tylko te operacje.
-  const PAGE_OPS = new Set(["status", "list", "add", "moveToTop", "search", "create"]);
+  const PAGE_OPS = new Set(["status", "list", "add", "moveToTop", "search", "create", "report"]);
   window.addEventListener("message", async (e) => {
     if (e.source !== window || !e.data || e.data.__ytt !== "req") return;
     const { id, op, args } = e.data;
@@ -68,6 +68,7 @@
         .forEach((k) => delete progress[k]);
     }
     await chrome.storage.local.set({ progress });
+    bg("seen", { videoId }).catch(() => {});
   }
 
   function trackProgress() {
@@ -159,6 +160,9 @@
         }),
         v.length ? el("span", { class: "ytt-len", text: v.length }) : null,
         state === "started" ? el("span", { class: "ytt-badge", text: "Rozpoczęte" }) : null,
+        state === "fresh" && newVideos[v.videoId]
+          ? el("span", { class: "ytt-badge ytt-badge-new", text: "Nowe" })
+          : null,
         v.progress > 0
           ? el(
               "div",
@@ -406,6 +410,49 @@
     return box;
   }
 
+  // ---------- Codzienny przegląd: pasek z informacją ----------
+
+  let newVideos = {};
+  const REVIEW_HOUR = 9; // przegląd startuje o 8:54; po 9:30 brak raportu znaczy, że się nie odbył
+
+  function sameDay(a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  function reviewBar(review) {
+    const now = new Date();
+    const hm = (d) => d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+    const day = (d) => d.toLocaleDateString("pl-PL", { weekday: "long", day: "numeric", month: "long" });
+    const box = el("div", { class: "ytt-review" });
+    if (!review) {
+      box.append(el("strong", { text: "Codzienny przegląd: " }), "jeszcze się nie odbył. Claude dokłada filmy codziennie o 8:54, gdy Mac jest włączony, a Chrome otwarty.");
+      return box;
+    }
+    const at = new Date(review.at);
+    const today = sameDay(at, now);
+    const late = now.getHours() * 60 + now.getMinutes() > REVIEW_HOUR * 60 + 30;
+    if (!today && late) box.classList.add("ytt-review-missed");
+    const head = today
+      ? `Dzisiejszy przegląd (${hm(at)}): `
+      : late
+        ? `Dziś przeglądu nie było (Mac uśpiony albo Chrome zamknięty o 8:54). Ostatni: ${day(at)}, ${hm(at)}: `
+        : `Ostatni przegląd (${day(at)}, ${hm(at)}): `;
+    const n = review.added.length;
+    const byTopic = {};
+    for (const v of review.added) byTopic[v.topic || "?"] = (byTopic[v.topic || "?"] || 0) + 1;
+    const summary = n
+      ? `dodano ${n} ${n === 1 ? "film" : n < 5 ? "filmy" : "filmów"} (${Object.entries(byTopic).map(([t, c]) => `${t}: ${c}`).join(", ")}).`
+      : "nic nie dodano.";
+    box.append(el("strong", { text: head }), summary);
+    const details = el("details", { class: "ytt-review-details" }, el("summary", { text: "Szczegóły" }));
+    for (const v of review.added)
+      details.append(el("div", { text: `+ ${v.topic}: ${v.title}${v.channel ? ` (${v.channel}${v.length ? `, ${v.length}` : ""})` : ""}${v.reason ? `. ${v.reason}` : ""}` }));
+    for (const s of review.skipped) details.append(el("div", { class: "ytt-muted", text: `– ${s.topic}: ${s.reason}` }));
+    if (review.note) details.append(el("div", { class: "ytt-muted", text: review.note }));
+    if (review.added.length || review.skipped.length || review.note) box.append(details);
+    return box;
+  }
+
   async function render() {
     const host = ensureRoot();
     if (!host) return;
@@ -426,6 +473,10 @@
       return;
     }
     top.append(addForm());
+    const { lastReview, newVideos: nv = {} } = await chrome.storage.local.get(["lastReview", "newVideos"]);
+    if (token !== renderToken) return;
+    newVideos = nv;
+    if (topics.length) host.append(reviewBar(lastReview));
 
     if (!topics.length) {
       host.append(

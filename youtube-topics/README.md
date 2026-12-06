@@ -66,7 +66,7 @@ flowchart TD
 flowchart LR
     subgraph Chrome
       SY[(storage.sync<br/>tematy: nazwa, playlistId, opis<br/>Client ID)]
-      LO[(storage.local<br/>postęp oglądania<br/>włączona / wyłączona)]
+      LO[(storage.local<br/>postęp oglądania, raport przeglądu,<br/>nowe filmy, włączona / wyłączona)]
       SE[(storage.session<br/>token OAuth)]
     end
     subgraph Konto YouTube
@@ -80,6 +80,7 @@ flowchart LR
 | Lista tematów (nazwa, ID playlisty, opis) | `chrome.storage.sync` | Synchronizuje się między Twoimi Chrome’ami |
 | Client ID z Google Cloud | `chrome.storage.sync` | To nie jest sekret, wystarczy wpisać raz |
 | Postęp oglądania (procent, czas) | `chrome.storage.local` | Oficjalne API nie udostępnia historii oglądania, więc wtyczka liczy to sama z odtwarzacza (max 1000 filmów) |
+| Ostatni raport przeglądu i lista „Nowe” | `chrome.storage.local` | Pasek na stronie głównej i licznik na ikonie |
 | Token logowania | `chrome.storage.session` | Znika po zamknięciu przeglądarki |
 | Filmy w temacie | Playlista na YouTube | Widać je też w aplikacji YouTube na telefonie |
 
@@ -107,10 +108,19 @@ sequenceDiagram
         YT->>B: add / moveToTop
         B->>A: playlistItems.insert / update
     end
-    CL-->>CL: krótki raport, co dodał
+    CL->>YT: op 'report' {added, skipped, note}
+    YT->>B: report
+    B->>B: lastReview + newVideos w storage.local,<br/>licznik na ikonie
 ```
 
-Most między stroną a wtyczką to `window.postMessage`. content.js przepuszcza tylko operacje `status`, `list`, `add`, `moveToTop`, `search`, `create`. Usuwanie filmów i tematów działa tylko po kliknięciu w interfejsie.
+### Jak się dowiesz, co doszło
+
+- **Pasek na stronie głównej**: „Dzisiejszy przegląd (8:56): dodano 3 filmy (Szkolenie: 2, …)”, a w **Szczegółach** tytuły, kanały i powód wyboru.
+- Jeśli po 9:30 nie ma dzisiejszego raportu, pasek ma czerwony brzeg i mówi, że przeglądu nie było (Mac uśpiony albo Chrome zamknięty o 8:54).
+- **Etykieta „Nowe”** na filmach z przeglądu, dopóki ich nie zaczniesz.
+- **Licznik na ikonie wtyczki**: ile nowych filmów czeka (po 14 dniach film przestaje być „nowy”).
+
+Most między stroną a wtyczką to `window.postMessage`. content.js przepuszcza tylko operacje `status`, `list`, `add`, `moveToTop`, `search`, `create`, `report`. Usuwanie filmów i tematów działa tylko po kliknięciu w interfejsie.
 
 ## Limity API
 
