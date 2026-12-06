@@ -9,6 +9,9 @@
   const HOME = "data-ytt-home";
   const SHOW_PER_TOPIC = 12;
   const WATCHED = 90; // procent, od którego film uznajemy za obejrzany
+  const DESC_PLACEHOLDER =
+    "Opis dla codziennego przeglądu (opcjonalnie): czego szukać, poziom, język, czego unikać. " +
+    "Np. „Docker i AWS pod pracę Full-Stack, średnio zaawansowane, PL lub EN, bez clickbaitów”.";
 
   let enabled = true;
   let topics = [];
@@ -164,10 +167,64 @@
   }
 
   function topicSection(topic, index) {
+    // data-description czyta codzienny przegląd Claude: to wskazówka, jakich filmów szukać.
     const section = el("section", {
       class: "ytt-topic",
       "data-topic": topic.name,
       "data-playlist-id": topic.playlistId,
+      "data-description": topic.description || "",
+    });
+
+    // Opis tematu: podgląd i edycja w miejscu.
+    const descText = el("p", {
+      class: topic.description ? "ytt-desc" : "ytt-desc ytt-desc-empty",
+      text:
+        topic.description ||
+        "Brak opisu. Dopisz, czego szukać, żeby codzienny przegląd dobierał trafne filmy.",
+    });
+    const descInput = el("textarea", {
+      class: "ytt-input ytt-desc-input",
+      rows: "3",
+      maxlength: "1000",
+      placeholder: DESC_PLACEHOLDER,
+    });
+    descInput.value = topic.description || "";
+    const descEditor = el(
+      "div",
+      { class: "ytt-desc-editor", hidden: "" },
+      descInput,
+      el(
+        "div",
+        { class: "ytt-desc-buttons" },
+        el("button", {
+          class: "ytt-btn ytt-primary",
+          text: "Zapisz opis",
+          onclick: async () => {
+            topics[index] = { ...topics[index], description: descInput.value.trim() };
+            await saveTopics();
+            render();
+          },
+        }),
+        el("button", {
+          class: "ytt-btn",
+          text: "Anuluj",
+          onclick: () => {
+            descInput.value = topic.description || "";
+            descEditor.hidden = true;
+            descText.hidden = false;
+          },
+        })
+      )
+    );
+    const editDescBtn = el("button", {
+      class: "ytt-btn",
+      title: "Opis mówi codziennemu przeglądowi, jakich filmów szukać",
+      text: "Opis",
+      onclick: () => {
+        descText.hidden = !descText.hidden;
+        descEditor.hidden = !descEditor.hidden;
+        if (!descEditor.hidden) descInput.focus();
+      },
     });
 
     const removeBtn = el("button", {
@@ -214,9 +271,12 @@
           { class: "ytt-actions" },
           el("button", { class: "ytt-btn", title: "Wyżej", text: "↑", onclick: move(-1) }),
           el("button", { class: "ytt-btn", title: "Niżej", text: "↓", onclick: move(1) }),
+          editDescBtn,
           removeBtn
         )
       ),
+      descText,
+      descEditor,
       el("div", { class: "ytt-grid" }, el("div", { class: "ytt-muted", text: "Wczytuję…" }))
     );
     return section;
@@ -234,10 +294,16 @@
       type: "text",
       placeholder: "Link do istniejącej playlisty (opcjonalnie)",
     });
+    const desc = el("textarea", {
+      class: "ytt-input ytt-desc-input",
+      rows: "2",
+      maxlength: "1000",
+      placeholder: DESC_PLACEHOLDER,
+    });
     const status = el("span", { class: "ytt-status" });
     const btn = el("button", { class: "ytt-btn ytt-primary", type: "submit", text: "Dodaj temat" });
 
-    const form = el("form", { class: "ytt-form" }, name, link, btn, status);
+    const form = el("form", { class: "ytt-form" }, name, link, btn, desc, status);
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = name.value.trim();
@@ -255,7 +321,7 @@
         } else {
           ({ playlistId } = await yt("create", { title }));
         }
-        topics.push({ name: title, playlistId });
+        topics.push({ name: title, playlistId, description: desc.value.trim() });
         await saveTopics();
         render();
       } catch (err) {

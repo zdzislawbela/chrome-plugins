@@ -83,7 +83,7 @@ html[data-ytt-on][data-ytt-home] #ytt-home {
 }
 #ytt-home .ytt-form {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
   flex: 1;
@@ -131,6 +131,38 @@ html[data-ytt-on][data-ytt-home] #ytt-home {
 #ytt-home .ytt-danger[data-armed="1"] {
   background: #c00;
   color: #fff;
+}
+/* Pole opisu zajmuje cały drugi wiersz formularza. */
+#ytt-home textarea.ytt-desc-input {
+  flex: 1 0 100%;
+  border-radius: 12px;
+  resize: vertical;
+  line-height: 20px;
+}
+#ytt-home .ytt-desc {
+  margin: -4px 0 14px;
+  max-width: 900px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ytt-fg2);
+}
+#ytt-home .ytt-desc-empty {
+  font-style: italic;
+}
+#ytt-home .ytt-desc-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 900px;
+  margin: -4px 0 16px;
+}
+#ytt-home .ytt-desc-editor[hidden],
+#ytt-home .ytt-desc[hidden] {
+  display: none;
+}
+#ytt-home .ytt-desc-buttons {
+  display: flex;
+  gap: 8px;
 }
 #ytt-home .ytt-status {
   font-size: 13px;

@@ -7,7 +7,7 @@ Małe rozszerzenia do Chrome (Manifest V3), bez zależności i bez wysyłania da
 | [YouTube Focus](youtube-focus) | Kliknięcie ikony przyciemnia wszystko poza oglądanym wideo. Drugie kliknięcie albo Esc wyłącza. Działa w bieżącej karcie, na YouTube i innych stronach z wideo. | Alt+Shift+F |
 | [PiP Anywhere](pip-anywhere) | Otwiera oglądane wideo w trybie obraz w obrazie (Picture in Picture), także gdy strona to blokuje lub wideo jest w ramce. Drugie kliknięcie zamyka. | Alt+Shift+P |
 | [Invert Colors](invert-colors) | Odwraca kolory na wszystkich stronach, zostawiając zdjęcia, wideo i obrazki w tle w oryginale. Włączenie obowiązuje do kolejnego kliknięcia. | Alt+Shift+I |
-| [YouTube Tematy](youtube-topics) | Strona główna YouTube pokazuje Twoje tematy zamiast podpowiedzi algorytmu. Każdy temat to prywatna playlista, którą wtyczka zakłada jednym kliknięciem. Rozpoczęte filmy są na górze tematu. Ukrywa też Shorts, polecane obok filmu i ekrany końcowe. Kliknięcie ikony włącza i wyłącza. | – |
+| [YouTube Tematy](youtube-topics) | Strona główna YouTube pokazuje Twoje tematy zamiast podpowiedzi algorytmu. Każdy temat to prywatna playlista, którą wtyczka zakłada jednym kliknięciem, z opcjonalnym opisem, czego szukać. Rozpoczęte filmy są na górze tematu. Ukrywa też Shorts, polecane obok filmu i ekrany końcowe. Kliknięcie ikony włącza i wyłącza. | – |
 | [WP bez reklam](wp-clean) | Ukrywa miejsca na reklamy w serwisach Wirtualnej Polski (wp.pl, money.pl, o2.pl, pudelek.pl i inne). Reklamy się pobierają, ale nie są widoczne, więc strona nie wykrywa adblockera. | – |
 
 ## Instalacja
