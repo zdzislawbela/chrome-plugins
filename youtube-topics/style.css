@@ -1,0 +1,262 @@
+/* ---------- Ukrywanie podpowiedzi algorytmu (gdy wtyczka włączona) ---------- */
+
+/* Strona główna: zamiast feedu algorytmu pokazujemy tematy. */
+html[data-ytt-on][data-ytt-home] ytd-page-manager > ytd-browse[page-subtype="home"] {
+  display: none !important;
+}
+
+/* Pas pod nagłówkiem YouTube (tło dla paska kategorii) zasłaniałby górę strony z tematami. */
+html[data-ytt-on][data-ytt-home] #frosted-glass {
+  display: none !important;
+}
+
+/* Shorts wszędzie: w menu, na półkach w wynikach i w kanałach. */
+html[data-ytt-on] ytd-guide-entry-renderer:has(a[title="Shorts"]),
+html[data-ytt-on] ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+html[data-ytt-on] ytd-reel-shelf-renderer,
+html[data-ytt-on] ytd-rich-shelf-renderer[is-shorts],
+html[data-ytt-on] grid-shelf-view-model,
+html[data-ytt-on] ytd-rich-section-renderer {
+  display: none !important;
+}
+
+/* Strona filmu: bez kolumny polecanych i bez ekranów końcowych. */
+html[data-ytt-on] ytd-watch-flexy #related,
+html[data-ytt-on] ytd-watch-next-secondary-results-renderer,
+html[data-ytt-on] .ytp-endscreen-content,
+html[data-ytt-on] .ytp-ce-element,
+html[data-ytt-on] .ytp-autonav-endscreen-countdown-overlay,
+html[data-ytt-on] .ytp-fullscreen-grid,
+html[data-ytt-on] .ytp-suggested-action {
+  display: none !important;
+}
+
+/* Wyniki wyszukiwania: bez wstawek „Polecane dla Ciebie” i „Inni oglądali też”. */
+html[data-ytt-on] ytd-search ytd-shelf-renderer,
+html[data-ytt-on] ytd-search ytd-horizontal-card-list-renderer {
+  display: none !important;
+}
+
+/* ---------- Strona z tematami ---------- */
+
+/* Własne kolory: zmienne motywu YouTube nie są dostępne w tym miejscu strony. */
+#ytt-home {
+  display: none;
+  --ytt-fg: #0f0f0f;
+  --ytt-fg2: #606060;
+  --ytt-bg: #fff;
+  --ytt-border: #ccc;
+  --ytt-chip: rgba(0, 0, 0, 0.05);
+  --ytt-chip-hover: rgba(0, 0, 0, 0.1);
+  --ytt-link: #065fd4;
+}
+html[dark] #ytt-home {
+  --ytt-fg: #f1f1f1;
+  --ytt-fg2: #aaa;
+  --ytt-bg: #121212;
+  --ytt-border: #303030;
+  --ytt-chip: rgba(255, 255, 255, 0.1);
+  --ytt-chip-hover: rgba(255, 255, 255, 0.2);
+  --ytt-link: #3ea6ff;
+}
+html[data-ytt-on][data-ytt-home] #ytt-home {
+  display: block;
+  box-sizing: border-box;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px 32px 80px;
+  color: var(--ytt-fg);
+  font-family: "Roboto", "Arial", sans-serif;
+}
+
+#ytt-home .ytt-top {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 28px;
+}
+#ytt-home .ytt-h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+}
+#ytt-home .ytt-form {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: center;
+  flex: 1;
+}
+#ytt-home .ytt-input {
+  font: inherit;
+  font-size: 14px;
+  padding: 9px 14px;
+  min-width: 0;
+  flex: 1;
+  border-radius: 20px;
+  border: 1px solid var(--ytt-border);
+  background: var(--ytt-bg);
+  color: inherit;
+}
+#ytt-home .ytt-input-small {
+  flex: 0.8;
+}
+#ytt-home .ytt-btn {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 8px 14px;
+  border-radius: 18px;
+  border: 0;
+  cursor: pointer;
+  background: var(--ytt-chip);
+  color: inherit;
+}
+#ytt-home .ytt-btn:hover {
+  background: var(--ytt-chip-hover);
+}
+#ytt-home .ytt-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#ytt-home .ytt-primary {
+  background: var(--ytt-fg);
+  color: var(--ytt-bg);
+}
+#ytt-home .ytt-primary:hover {
+  opacity: 0.85;
+  background: var(--ytt-fg);
+}
+#ytt-home .ytt-danger[data-armed="1"] {
+  background: #c00;
+  color: #fff;
+}
+#ytt-home .ytt-status {
+  font-size: 13px;
+  color: var(--ytt-fg2);
+}
+
+#ytt-home .ytt-topic {
+  margin-bottom: 36px;
+}
+#ytt-home .ytt-topic-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+#ytt-home .ytt-topic-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+#ytt-home .ytt-topic-name:hover {
+  text-decoration: underline;
+}
+#ytt-home .ytt-count {
+  font-size: 13px;
+  color: var(--ytt-fg2);
+}
+#ytt-home .ytt-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+#ytt-home .ytt-actions .ytt-btn {
+  padding: 4px 12px;
+  font-size: 13px;
+}
+
+#ytt-home .ytt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 20px 16px;
+}
+#ytt-home .ytt-card {
+  color: inherit;
+  text-decoration: none;
+  display: block;
+}
+#ytt-home .ytt-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ytt-chip);
+}
+#ytt-home .ytt-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#ytt-home .ytt-len {
+  position: absolute;
+  right: 6px;
+  bottom: 8px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+}
+#ytt-home .ytt-badge {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  background: #c00;
+  color: #fff;
+}
+#ytt-home .ytt-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.4);
+}
+#ytt-home .ytt-progress > div {
+  height: 100%;
+  background: #f00;
+}
+#ytt-home .ytt-title {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#ytt-home .ytt-channel {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ytt-fg2);
+}
+#ytt-home .ytt-watched {
+  opacity: 0.5;
+}
+#ytt-home .ytt-more {
+  align-self: center;
+  justify-self: start;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ytt-link);
+  text-decoration: none;
+}
+#ytt-home .ytt-grid > .ytt-muted {
+  grid-column: 1 / -1;
+}
+#ytt-home .ytt-muted,
+#ytt-home .ytt-empty {
+  font-size: 14px;
+  color: var(--ytt-fg2);
+}

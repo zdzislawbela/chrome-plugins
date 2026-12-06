@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Tematy",
+  "version": "1.0.0",
+  "description": "Strona główna YouTube z Twoimi tematami zamiast algorytmu. Każdy temat to playlista; rozpoczęte filmy na górze.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["page.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["content.js"],
+      "css": ["style.css"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "YouTube Tematy: włącz / wyłącz",
+    "default_icon": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+  },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}
