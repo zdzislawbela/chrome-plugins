@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Invert Colors",
+  "version": "1.0.0",
+  "description": "Odwraca kolory stron (jasne na ciemne), zostawiając zdjęcia i wideo w oryginale. Kliknięcie ikony włącza i wyłącza na wszystkich stronach.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["invert.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Invert Colors: włącz / wyłącz",
+    "default_icon": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+  },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+I", "mac": "Alt+Shift+I" },
+      "description": "Invert Colors: włącz / wyłącz"
+    }
+  }
+}

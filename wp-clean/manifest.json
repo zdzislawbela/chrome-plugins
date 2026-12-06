@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "WP bez reklam",
+  "version": "1.0.0",
+  "description": "Ukrywa miejsca na reklamy w serwisach Wirtualnej Polski. Reklamy się pobierają, ale nie są widoczne, więc strona nie wykrywa adblockera.",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.wp.pl/*",
+        "*://wp.pl/*",
+        "*://*.money.pl/*",
+        "*://*.o2.pl/*",
+        "*://*.pudelek.pl/*",
+        "*://*.dobreprogramy.pl/*",
+        "*://*.abczdrowie.pl/*",
+        "*://*.gadzetomania.pl/*",
+        "*://*.autokult.pl/*",
+        "*://*.parenting.pl/*",
+        "*://*.kafeteria.pl/*",
+        "*://*.komorkomania.pl/*",
+        "*://*.fotoblogia.pl/*",
+        "*://*.polygamia.pl/*",
+        "*://*.benchmark.pl/*",
+        "*://*.wawalove.pl/*",
+        "*://*.genialne.pl/*"
+      ],
+      "js": ["clean.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "WP bez reklam: włącz / wyłącz",
+    "default_icon": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+  },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}

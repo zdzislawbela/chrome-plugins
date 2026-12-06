@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "YouTube Focus",
+  "version": "1.0.0",
+  "description": "Kliknij ikonę, aby przyciemnić wszystko poza oglądanym wideo. Drugie kliknięcie wyłącza.",
+  "permissions": ["activeTab", "scripting"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "YouTube Focus: włącz / wyłącz",
+    "default_icon": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+  },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+F", "mac": "Alt+Shift+F" },
+      "description": "Włącz / wyłącz tryb skupienia"
+    }
+  }
+}
