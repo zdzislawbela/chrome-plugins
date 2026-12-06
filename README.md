@@ -22,5 +22,5 @@ Skróty klawiszowe zmienisz w `chrome://extensions/shortcuts`.
 ## Uwagi
 
 - **Invert Colors** traktuje drobne grafiki w tle (poniżej 64 px) jak elementy strony i je odwraca. Na stronach, które już są ciemne, zrobi je jasnymi.
-- **YouTube Tematy** korzysta z tych samych wewnętrznych zapytań co strona YouTube, żeby zakładać playlisty i czytać postęp oglądania. Po większych zmianach w YouTube może wymagać poprawek. Poza filmami z tematu wyłącza autoodtwarzanie, żeby po filmie nie startowały polecane.
+- **YouTube Tematy** zmienia konto tylko przez oficjalne YouTube Data API (logowanie Google). Wymaga jednorazowego założenia projektu w Google Cloud. Schematy działania i instrukcja: [youtube-topics/README.md](youtube-topics/README.md).
 - **WP bez reklam** nie usuwa reklam wideo przed filmem w odtwarzaczu WP. Opiera się na tym, jak WP oznacza miejsca na reklamy, więc po zmianach na stronach WP może wymagać poprawek.

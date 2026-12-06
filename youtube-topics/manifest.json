@@ -1,27 +1,44 @@
 {
   "manifest_version": 3,
   "name": "YouTube Tematy",
-  "version": "1.0.0",
-  "description": "Strona główna YouTube z Twoimi tematami zamiast algorytmu. Każdy temat to playlista; rozpoczęte filmy na górze.",
-  "permissions": ["storage"],
-  "background": { "service_worker": "background.js" },
+  "version": "2.0.0",
+  "description": "Strona główna YouTube z Twoimi tematami zamiast algorytmu. Każdy temat to playlista; rozpoczęte filmy na górze. Zmiany na koncie przez oficjalne YouTube Data API.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwRNpsBt/waBzVdha2moINaO87p3AW0G0jF3UMVGpRzDKIM13oOhvGasny+d2c6t5xCj2BY4BfhWB9QRJy40wcMgxsLKCGzZOGcQ+zSKrbz4juO6A6kmUBRluiWT/LDhit2W07bRLxBpMqbBrgKdmCzeqAbDByudoxbmbQAU42KzXNrebjxz6WyNeO+58KfNtp6TI5/QKC0Z3g57MK4dhLYlANw2mbVNolJ2L7ukEakQWEsCH1Kt8mTbzeifOpuTB4Yl5F+M0dZ7eXtYL1pPY7fkw0BwbRI+pDeZIwVb5zctwqXxoC2A+4G3l17nsFRgRRepL5OQQR9u7IQ7nn34PkQIDAQAB",
+  "permissions": [
+    "storage",
+    "identity"
+  ],
+  "host_permissions": [
+    "https://www.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
-      "matches": ["https://www.youtube.com/*"],
-      "js": ["page.js"],
-      "world": "MAIN",
-      "run_at": "document_start"
-    },
-    {
-      "matches": ["https://www.youtube.com/*"],
-      "js": ["content.js"],
-      "css": ["style.css"],
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "style.css"
+      ],
       "run_at": "document_start"
     }
   ],
   "action": {
     "default_title": "YouTube Tematy: włącz / wyłącz",
-    "default_icon": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
   },
-  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
 }

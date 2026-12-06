@@ -164,6 +164,32 @@ html[data-ytt-on][data-ytt-home] #ytt-home {
   display: flex;
   gap: 8px;
 }
+#ytt-home .ytt-setup {
+  max-width: 760px;
+  padding: 20px 24px;
+  border-radius: 16px;
+  background: var(--ytt-chip);
+  font-size: 14px;
+  line-height: 20px;
+}
+#ytt-home .ytt-setup p {
+  margin: 0 0 12px;
+}
+#ytt-home .ytt-h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+}
+#ytt-home .ytt-code {
+  display: block;
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ytt-bg);
+  font-family: "Roboto Mono", monospace;
+  font-size: 13px;
+  user-select: all;
+}
 #ytt-home .ytt-status {
   font-size: 13px;
   color: var(--ytt-fg2);

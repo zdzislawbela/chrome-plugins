@@ -18,74 +18,80 @@
   let root = null;
   let renderToken = 0;
 
-  // ---------- Most do page.js (operacje na koncie YouTube) ----------
+  // ---------- Połączenie z częścią w tle (YouTube Data API) ----------
 
-  let seq = 0;
-  const pending = new Map();
-  window.addEventListener("message", (e) => {
-    if (e.source !== window || !e.data || e.data.__ytt !== "res") return;
-    const p = pending.get(e.data.id);
-    if (!p) return;
-    pending.delete(e.data.id);
-    e.data.error ? p.reject(new Error(e.data.error)) : p.resolve(e.data.result);
+  function bg(op, args) {
+    return new Promise((resolve, reject) => {
+      chrome.runtime.sendMessage({ op, args }, (res) => {
+        if (chrome.runtime.lastError) return reject(new Error(chrome.runtime.lastError.message));
+        if (!res) return reject(new Error("Brak odpowiedzi wtyczki."));
+        res.error ? reject(new Error(res.error)) : resolve(res.result);
+      });
+    });
+  }
+
+  // Most dla codziennego przeglądu Claude: skrypt uruchomiony na stronie youtube.com
+  // wysyła { __ytt: "req", id, op, args } przez window.postMessage i dostaje odpowiedź
+  // { __ytt: "res", id, result | error }. Udostępniamy tylko te operacje.
+  const PAGE_OPS = new Set(["status", "list", "add", "moveToTop", "search", "create"]);
+  window.addEventListener("message", async (e) => {
+    if (e.source !== window || !e.data || e.data.__ytt !== "req") return;
+    const { id, op, args } = e.data;
+    try {
+      if (!PAGE_OPS.has(op)) throw new Error(`Operacja niedostępna: ${op}`);
+      const result = await bg(op, args);
+      window.postMessage({ __ytt: "res", id, result }, "*");
+    } catch (err) {
+      window.postMessage({ __ytt: "res", id, error: err.message }, "*");
+    }
   });
 
-  function yt(op, args) {
-    return new Promise((resolve, reject) => {
-      const id = `ytt-${++seq}-${Math.random().toString(36).slice(2)}`;
-      pending.set(id, { resolve, reject });
-      window.postMessage({ __ytt: "req", id, op, args }, "*");
-      setTimeout(() => {
-        if (pending.has(id)) {
-          pending.delete(id);
-          reject(new Error("YouTube nie odpowiedział. Odśwież stronę i spróbuj ponownie."));
-        }
-      }, 20000);
-    });
+  // ---------- Postęp oglądania ----------
+  //
+  // YouTube Data API nie udostępnia postępu oglądania, więc wtyczka zapisuje go sama,
+  // gdy oglądasz film w tej przeglądarce (procent w chrome.storage.local).
+  // Filmów oglądanych na telefonie czy telewizorze nie widzi.
+
+  const MAX_PROGRESS_ENTRIES = 1000;
+  let lastSaved = { videoId: null, percent: -1 };
+
+  async function saveProgress(videoId, percent) {
+    if (!videoId || percent === lastSaved.percent && videoId === lastSaved.videoId) return;
+    lastSaved = { videoId, percent };
+    const { progress = {} } = await chrome.storage.local.get("progress");
+    progress[videoId] = { p: percent, t: Date.now() };
+    const keys = Object.keys(progress);
+    if (keys.length > MAX_PROGRESS_ENTRIES) {
+      keys
+        .sort((a, b) => progress[a].t - progress[b].t)
+        .slice(0, keys.length - MAX_PROGRESS_ENTRIES)
+        .forEach((k) => delete progress[k]);
+    }
+    await chrome.storage.local.set({ progress });
+  }
+
+  function trackProgress() {
+    if (location.pathname !== "/watch") return;
+    const videoId = new URLSearchParams(location.search).get("v");
+    const player = document.querySelector("#movie_player");
+    const video = document.querySelector("#movie_player video");
+    if (!videoId || !video || !video.duration || !isFinite(video.duration)) return;
+    if (player && player.classList.contains("ad-showing")) return; // reklama, nie film
+    const percent = video.ended ? 100 : Math.round((video.currentTime / video.duration) * 100);
+    if (percent > 0) saveProgress(videoId, percent);
+  }
+  setInterval(trackProgress, 5000);
+
+  async function readProgress() {
+    const { progress = {} } = await chrome.storage.local.get("progress");
+    return progress;
   }
 
   // ---------- Dane playlisty ----------
 
   async function loadPlaylist(playlistId) {
-    const res = await fetch(`/playlist?list=${encodeURIComponent(playlistId)}`, {
-      credentials: "include",
-    });
-    const html = await res.text();
-    const m = html.match(/var ytInitialData = (\{.*?\});<\/script>/s);
-    if (!m) throw new Error("Nie udało się odczytać playlisty.");
-    const data = JSON.parse(m[1]);
-    const items = [];
-    (function walk(o) {
-      if (!o || typeof o !== "object") return;
-      if (o.playlistVideoRenderer) {
-        const v = o.playlistVideoRenderer;
-        if (v.videoId && v.isPlayable !== false) {
-          const resume = (v.thumbnailOverlays || []).find(
-            (x) => x.thumbnailOverlayResumePlaybackRenderer
-          );
-          items.push({
-            videoId: v.videoId,
-            setVideoId: v.setVideoId,
-            title: text(v.title),
-            channel: text(v.shortBylineText),
-            length: (v.lengthText && v.lengthText.simpleText) || "",
-            progress: resume
-              ? resume.thumbnailOverlayResumePlaybackRenderer.percentDurationWatched || 0
-              : 0,
-          });
-        }
-        return;
-      }
-      for (const k in o) walk(o[k]);
-    })(data);
-    return items;
-  }
-
-  function text(t) {
-    if (!t) return "";
-    if (t.simpleText) return t.simpleText;
-    if (t.runs) return t.runs.map((r) => r.text).join("");
-    return "";
+    const [{ items }, progress] = await Promise.all([bg("list", { playlistId }), readProgress()]);
+    return items.map((v) => ({ ...v, progress: progress[v.videoId]?.p || 0 }));
   }
 
   function sortItems(items) {
@@ -319,7 +325,7 @@
           playlistId = playlistIdFrom(link.value);
           if (!playlistId) throw new Error("To nie wygląda na link do playlisty.");
         } else {
-          ({ playlistId } = await yt("create", { title }));
+          ({ playlistId } = await bg("create", { title, description: desc.value.trim() }));
         }
         topics.push({ name: title, playlistId, description: desc.value.trim() });
         await saveTopics();
@@ -332,18 +338,94 @@
     return form;
   }
 
+  // Panel pierwszego uruchomienia: Client ID z Google Cloud, potem logowanie.
+  async function connectPanel(status) {
+    const box = el("div", { class: "ytt-setup" });
+    const statusLine = el("p", { class: "ytt-status" });
+
+    if (!status.clientId) {
+      const { redirectUrl } = await bg("redirectUrl").catch(() => ({ redirectUrl: "" }));
+      const input = el("input", {
+        class: "ytt-input",
+        type: "text",
+        placeholder: "Client ID, np. 1234567890-abc.apps.googleusercontent.com",
+      });
+      const save = el("button", { class: "ytt-btn ytt-primary", text: "Zapisz" });
+      save.addEventListener("click", async () => {
+        save.disabled = true;
+        try {
+          await bg("setClientId", { clientId: input.value });
+          render();
+        } catch (err) {
+          statusLine.textContent = err.message;
+          save.disabled = false;
+        }
+      });
+      box.append(
+        el("h2", { class: "ytt-h2", text: "Połącz wtyczkę z YouTube Data API" }),
+        el("p", {
+          text:
+            "Wtyczka zmienia Twoje playlisty przez oficjalne API Google. Potrzebuje do tego " +
+            "Client ID z Twojego projektu Google Cloud (instrukcja w youtube-topics/README.md).",
+        }),
+        el("p", { text: "Adres przekierowania do wpisania w Google Cloud:" }),
+        el("code", { class: "ytt-code", text: redirectUrl }),
+        el("div", { class: "ytt-form" }, input, save),
+        statusLine
+      );
+      return box;
+    }
+
+    const connect = el("button", { class: "ytt-btn ytt-primary", text: "Połącz z kontem YouTube" });
+    connect.addEventListener("click", async () => {
+      connect.disabled = true;
+      statusLine.textContent = "Otwieram logowanie Google…";
+      try {
+        await bg("connect");
+        render();
+      } catch (err) {
+        statusLine.textContent = err.message;
+        connect.disabled = false;
+      }
+    });
+    const reset = el("button", { class: "ytt-btn", text: "Zmień Client ID" });
+    reset.addEventListener("click", async () => {
+      await chrome.storage.sync.remove("clientId");
+      render();
+    });
+    box.append(
+      el("h2", { class: "ytt-h2", text: "Połącz z kontem YouTube" }),
+      el("p", {
+        text:
+          "Google zapyta o zgodę na zarządzanie Twoimi playlistami YouTube. " +
+          "Zgoda obowiązuje do jej odwołania na myaccount.google.com.",
+      }),
+      el("div", { class: "ytt-desc-buttons" }, connect, reset),
+      statusLine
+    );
+    return box;
+  }
+
   async function render() {
     const host = ensureRoot();
     if (!host) return;
     const token = ++renderToken;
-    host.replaceChildren(
-      el(
-        "div",
-        { class: "ytt-top" },
-        el("h1", { class: "ytt-h1", text: "Moje tematy" }),
-        addForm()
-      )
-    );
+    const top = el("div", { class: "ytt-top" }, el("h1", { class: "ytt-h1", text: "Moje tematy" }));
+    host.replaceChildren(top);
+
+    // Najpierw połączenie z kontem Google (oficjalne YouTube Data API).
+    let status;
+    try {
+      status = await bg("status");
+    } catch (err) {
+      status = { clientId: false, connected: false, error: err.message };
+    }
+    if (token !== renderToken) return;
+    if (!status.connected) {
+      host.append(await connectPanel(status));
+      return;
+    }
+    top.append(addForm());
 
     if (!topics.length) {
       host.append(
@@ -369,6 +451,7 @@
           if (token !== renderToken) return;
           const started = items.filter((v) => v.progress > 0 && v.progress < WATCHED).length;
           const left = items.filter((v) => v.progress < WATCHED).length;
+          section.dataset.unwatched = String(left);
           count.textContent = items.length
             ? `${left} do obejrzenia${started ? `, ${started} rozpoczęte` : ""}`
             : "";
@@ -395,7 +478,11 @@
           }
         } catch (err) {
           if (token !== renderToken) return;
-          grid.replaceChildren(el("div", { class: "ytt-muted", text: err.message }));
+          const msg =
+            err.message === "AUTH_REQUIRED"
+              ? "Sesja Google wygasła. Odśwież stronę, a wtyczka poprosi o ponowne połączenie."
+              : err.message;
+          grid.replaceChildren(el("div", { class: "ytt-muted", text: msg }));
         }
       })
     );
