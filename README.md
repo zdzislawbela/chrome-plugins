@@ -1,26 +1,28 @@
 # Chrome plugins
 
-Małe rozszerzenia do Chrome (Manifest V3), bez zależności i bez wysyłania danych gdziekolwiek.
+Small Chrome extensions (Manifest V3) with no dependencies. The extension UI is in Polish.
 
-| Rozszerzenie | Co robi | Skrót |
+| Extension | What it does | Shortcut |
 | --- | --- | --- |
-| [YouTube Focus](youtube-focus) | Kliknięcie ikony przyciemnia wszystko poza oglądanym wideo. Drugie kliknięcie albo Esc wyłącza. Działa w bieżącej karcie, na YouTube i innych stronach z wideo. | Alt+Shift+F |
-| [PiP Anywhere](pip-anywhere) | Otwiera oglądane wideo w trybie obraz w obrazie (Picture in Picture), także gdy strona to blokuje lub wideo jest w ramce. Drugie kliknięcie zamyka. | Alt+Shift+P |
-| [Invert Colors](invert-colors) | Odwraca kolory na wszystkich stronach, zostawiając zdjęcia, wideo i obrazki w tle w oryginale. Włączenie obowiązuje do kolejnego kliknięcia. | Alt+Shift+I |
-| [YouTube Tematy](youtube-topics) | Strona główna YouTube pokazuje Twoje tematy zamiast podpowiedzi algorytmu. Każdy temat to prywatna playlista, którą wtyczka zakłada jednym kliknięciem, z opcjonalnym opisem, czego szukać. Rozpoczęte filmy są na górze tematu. Ukrywa też Shorts, polecane obok filmu i ekrany końcowe. Kliknięcie ikony włącza i wyłącza. | – |
-| [WP bez reklam](wp-clean) | Ukrywa miejsca na reklamy w serwisach Wirtualnej Polski (wp.pl, money.pl, o2.pl, pudelek.pl i inne). Reklamy się pobierają, ale nie są widoczne, więc strona nie wykrywa adblockera. | – |
+| [YouTube Topics](youtube-topics) (YouTube Tematy) | Replaces the algorithmic YouTube home page with **your own topics**. Each topic is a private playlist that the extension creates in one click, with an optional description of what to look for. Videos you have started are at the top of each topic. A daily review (a scheduled Claude task) adds new videos that match each description, and the home page shows what was added. It also hides Shorts, related videos and end screens. All changes to your account go through the official **YouTube Data API v3** with Google sign-in (OAuth). Diagrams and setup: [youtube-topics/README.md](youtube-topics/README.md). | – |
+| [YouTube Focus](youtube-focus) | Click the icon to dim everything except the video you are watching. Click again or press Esc to turn it off. Works in the current tab, on YouTube and other sites with video. | Alt+Shift+F |
+| [PiP Anywhere](pip-anywhere) | Opens the current video in Picture in Picture, even when the site blocks it or the video is inside an iframe. Click again to close. | Alt+Shift+P |
+| [Invert Colors](invert-colors) | Inverts colors on every site while keeping photos, videos and background images as they are. Stays on until you click again. | Alt+Shift+I |
+| [WP Clean](wp-clean) (WP bez reklam) | Hides ad slots on Wirtualna Polska sites (wp.pl, money.pl, o2.pl, pudelek.pl and others). Ads still load but stay invisible, so the site does not detect an ad blocker. | – |
 
-## Instalacja
+## Installation
 
-1. Pobierz repozytorium: `git clone https://github.com/zdzislawbela/chrome-plugins.git` albo **Code → Download ZIP**.
-2. Otwórz `chrome://extensions` i włącz **Tryb dewelopera** (prawy górny róg).
-3. Kliknij **Załaduj rozpakowane** i wybierz folder wybranego rozszerzenia, np. `youtube-focus`.
-4. Przypnij ikonę przez ikonę puzzla obok paska adresu.
+1. Get the repository: `git clone https://github.com/zdzislawbela/chrome-plugins.git` or **Code → Download ZIP**.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the extension's folder, e.g. `youtube-topics`.
+4. Pin the icon via the puzzle icon next to the address bar.
 
-Skróty klawiszowe zmienisz w `chrome://extensions/shortcuts`.
+Change keyboard shortcuts at `chrome://extensions/shortcuts`.
 
-## Uwagi
+YouTube Topics needs a one-time Google Cloud project (free) for its OAuth client. Steps are in [youtube-topics/README.md](youtube-topics/README.md#first-run).
 
-- **Invert Colors** traktuje drobne grafiki w tle (poniżej 64 px) jak elementy strony i je odwraca. Na stronach, które już są ciemne, zrobi je jasnymi.
-- **YouTube Tematy** zmienia konto tylko przez oficjalne YouTube Data API (logowanie Google). Wymaga jednorazowego założenia projektu w Google Cloud. Schematy działania i instrukcja: [youtube-topics/README.md](youtube-topics/README.md).
-- **WP bez reklam** nie usuwa reklam wideo przed filmem w odtwarzaczu WP. Opiera się na tym, jak WP oznacza miejsca na reklamy, więc po zmianach na stronach WP może wymagać poprawek.
+## Notes
+
+- **YouTube Topics** tracks watch progress itself, from the player in this Chrome, because the YouTube Data API does not expose watch history. Videos watched on a phone or TV do not count as started.
+- **Invert Colors** treats small background images (under 64 px) as page elements and inverts them. Sites that are already dark become light.
+- **WP Clean** does not remove video ads played before a clip in the WP player. It relies on how WP marks ad slots, so it may need fixes after WP changes its pages.

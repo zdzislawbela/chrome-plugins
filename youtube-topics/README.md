@@ -1,165 +1,170 @@
-# YouTube Tematy
+# YouTube Topics (YouTube Tematy)
 
-Strona główna YouTube pokazuje **Twoje tematy** zamiast podpowiedzi algorytmu. Każdy temat to prywatna playlista na Twoim koncie YouTube. Na górze tematu są filmy, które już zacząłeś, a pod nimi te, których jeszcze nie oglądałeś.
+The YouTube home page shows **your topics** instead of the recommendation algorithm. Each topic is a private playlist on your YouTube account. Videos you have already started are at the top of a topic, followed by the ones you have not watched yet.
 
-Od wersji 2.0 wtyczka zmienia Twoje konto (zakłada playlisty, dodaje i przestawia filmy) wyłącznie przez **oficjalne YouTube Data API v3**, po zalogowaniu przez Google (OAuth). Nie korzysta z wewnętrznych zapytań strony YouTube.
+Since version 2.0 the extension changes your account (creates playlists, adds and reorders videos) only through the official **YouTube Data API v3**, after you sign in with Google (OAuth). It does not use YouTube's internal web requests.
 
-## Jak to działa w skrócie
+The extension's interface is in Polish.
+
+## How it works
 
 ```mermaid
 flowchart LR
-    U([Ty w Chrome]) --> YT[youtube.com<br/>strona główna]
-    YT -- content.js<br/>rysuje tematy --> YT
-    YT <-- "chrome.runtime<br/>wiadomości" --> BG[background.js<br/>service worker]
-    BG -- "token OAuth" --> G[(Google OAuth<br/>accounts.google.com)]
+    U([You in Chrome]) --> YT[youtube.com<br/>home page]
+    YT -- content.js<br/>draws topics --> YT
+    YT <-- "chrome.runtime<br/>messages" --> BG[background.js<br/>service worker]
+    BG -- "OAuth token" --> G[(Google OAuth<br/>accounts.google.com)]
     BG -- "REST + token" --> API[(YouTube Data API v3<br/>googleapis.com)]
-    API --> P[(Twoje prywatne<br/>playlisty)]
+    API --> P[(Your private<br/>playlists)]
 ```
 
-- **content.js** działa na stronach youtube.com. Ukrywa polecane, rysuje tematy na stronie głównej i liczy postęp oglądania.
-- **background.js** jako jedyny rozmawia z Google: pobiera token logowania i wysyła zapytania do YouTube Data API.
-- Strona YouTube nigdy nie dostaje tokenu. content.js prosi background.js o konkretną operację (np. „dodaj film do playlisty”) i dostaje sam wynik.
+- **content.js** runs on youtube.com. It hides recommendations, draws the topics on the home page and records watch progress.
+- **background.js** is the only part that talks to Google: it gets the sign-in token and sends requests to the YouTube Data API.
+- The YouTube page never sees the token. content.js asks background.js for a specific operation (e.g. "add this video to the playlist") and gets back only the result.
 
-## Logowanie (OAuth)
+## Sign-in (OAuth)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant C as content.js (strona YouTube)
+    participant C as content.js (YouTube page)
     participant B as background.js
     participant G as Google OAuth
     participant A as YouTube Data API
     C->>B: status
     B-->>C: connected: false
-    Note over C: panel „Połącz z kontem YouTube”
-    C->>B: connect (po kliknięciu)
+    Note over C: "Connect YouTube account" panel
+    C->>B: connect (after the click)
     B->>G: chrome.identity.launchWebAuthFlow<br/>client_id, scope youtube
-    G-->>B: przekierowanie na https://<id>.chromiumapp.org/#access_token=…
-    B->>B: token do chrome.storage.session (ok. 1 h)
+    G-->>B: redirect to https://<id>.chromiumapp.org/#access_token=…
+    B->>B: token in chrome.storage.session (about 1 h)
     C->>B: list / add / create …
-    B->>A: zapytanie z nagłówkiem Authorization: Bearer
-    A-->>B: dane
-    B-->>C: wynik
-    Note over B,G: Gdy token wygaśnie, background.js odnawia go po cichu (prompt=none)
+    B->>A: request with Authorization: Bearer header
+    A-->>B: data
+    B-->>C: result
+    Note over B,G: When the token expires, background.js renews it silently (prompt=none)
 ```
 
-Token żyje około godziny i trzymany jest tylko w pamięci sesji przeglądarki. Po zamknięciu Chrome trzeba czasem kliknąć „Połącz” jeszcze raz.
+The token lives for about an hour and is kept only in the browser's session storage. After Chrome restarts you may need to click "Connect" again.
 
-## Co się dzieje na stronie głównej
+## What happens on the home page
 
 ```mermaid
 flowchart TD
-    S[Wejście na youtube.com] --> E{Wtyczka włączona?<br/>ikona na pasku}
-    E -- nie --> N[Zwykły YouTube]
-    E -- tak --> H[Ukryj polecane, Shorts,<br/>ekrany końcowe]
-    H --> C{Połączono z Google?}
-    C -- nie --> P[Panel: wpisz Client ID<br/>albo Połącz z kontem]
-    C -- tak --> T[Dla każdego tematu:<br/>list playlisty przez API]
-    T --> M[Połącz z lokalnym postępem<br/>oglądania]
-    M --> R[Sortuj: rozpoczęte na górze,<br/>potem nieobejrzane]
-    R --> V[Pokaż sekcje tematów<br/>+ formularz nowego tematu]
+    S[Open youtube.com] --> E{Extension on?<br/>toolbar icon}
+    E -- no --> N[Regular YouTube]
+    E -- yes --> H[Hide recommendations, Shorts,<br/>end screens]
+    H --> C{Connected to Google?}
+    C -- no --> P[Panel: enter Client ID<br/>or Connect account]
+    C -- yes --> R0[Daily review bar]
+    R0 --> T[For each topic:<br/>list the playlist via the API]
+    T --> M[Merge with local<br/>watch progress]
+    M --> R[Sort: started first,<br/>then unwatched]
+    R --> V[Show topic sections<br/>+ new topic form]
 ```
 
-## Gdzie są dane
+## Where the data lives
 
 ```mermaid
 flowchart LR
     subgraph Chrome
-      SY[(storage.sync<br/>tematy: nazwa, playlistId, opis<br/>Client ID)]
-      LO[(storage.local<br/>postęp oglądania, raport przeglądu,<br/>nowe filmy, włączona / wyłączona)]
-      SE[(storage.session<br/>token OAuth)]
+      SY[(storage.sync<br/>topics: name, playlistId, description<br/>Client ID)]
+      LO[(storage.local<br/>watch progress, review report,<br/>new videos, on / off)]
+      SE[(storage.session<br/>OAuth token)]
     end
-    subgraph Konto YouTube
-      PL[(prywatne playlisty<br/>= zawartość tematów)]
+    subgraph YouTube account
+      PL[(private playlists<br/>= topic contents)]
     end
     SY -. playlistId .-> PL
 ```
 
-| Dane | Gdzie | Dlaczego tam |
+| Data | Where | Why there |
 | --- | --- | --- |
-| Lista tematów (nazwa, ID playlisty, opis) | `chrome.storage.sync` | Synchronizuje się między Twoimi Chrome’ami |
-| Client ID z Google Cloud | `chrome.storage.sync` | To nie jest sekret, wystarczy wpisać raz |
-| Postęp oglądania (procent, czas) | `chrome.storage.local` | Oficjalne API nie udostępnia historii oglądania, więc wtyczka liczy to sama z odtwarzacza (max 1000 filmów) |
-| Ostatni raport przeglądu i lista „Nowe” | `chrome.storage.local` | Pasek na stronie głównej i licznik na ikonie |
-| Token logowania | `chrome.storage.session` | Znika po zamknięciu przeglądarki |
-| Filmy w temacie | Playlista na YouTube | Widać je też w aplikacji YouTube na telefonie |
+| Topic list (name, playlist ID, description) | `chrome.storage.sync` | Syncs across your Chrome installs |
+| Client ID from Google Cloud | `chrome.storage.sync` | Not a secret; enter it once |
+| Watch progress (percent, time) | `chrome.storage.local` | The official API does not expose watch history, so the extension measures it from the player (up to 1000 videos) |
+| Last review report and the "New" list | `chrome.storage.local` | Review bar on the home page and the icon counter |
+| Sign-in token | `chrome.storage.session` | Cleared when the browser closes |
+| Videos in a topic | YouTube playlist | Also visible in the YouTube app on your phone |
 
-Postęp liczy się tylko z oglądania w tym Chrome. Filmy obejrzane na telefonie nie trafią na górę tematu.
+Progress counts only what you watch in this Chrome. Videos watched on a phone do not move to the top of a topic.
 
-## Codzienny przegląd (zadanie zaplanowane w Claude)
+Turning the extension off or removing it does not delete anything: the topics stay as ordinary private playlists under **You → Playlists**.
 
-Codziennie rano Claude otwiera YouTube w Twoim Chrome i dokłada nowe filmy do tematów. Robi to przez tę samą wtyczkę, więc też przez oficjalne API.
+## Daily review (scheduled Claude task)
+
+Every morning at 8:54 Claude opens YouTube in your Chrome and adds new videos to the topics. It goes through the same extension, so it also uses only the official API.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant CL as Claude (zadanie 8:54)
+    participant CL as Claude (task at 8:54)
     participant YT as youtube.com + content.js
     participant B as background.js
     participant A as YouTube Data API
-    CL->>YT: otwiera stronę główną, czyta sekcje tematów<br/>(nazwa, opis, ile nieobejrzanych)
-    loop dla tematu z małą liczbą nieobejrzanych
+    CL->>YT: opens the home page, reads the topic sections<br/>(name, description, unwatched count)
+    loop for each topic with few unwatched videos
         CL->>YT: postMessage {__ytt:'req', op:'search', q}
         YT->>B: search
         B->>A: search.list + videos.list
-        A-->>CL: kandydaci (długość, wyświetlenia, kanał)
-        CL->>CL: wybiera 1–3 pasujące do opisu tematu
-        CL->>YT: op 'add' (+ 'moveToTop' dla najlepszego)
+        A-->>CL: candidates (length, views, channel)
+        CL->>CL: picks 1–3 that match the topic description
+        CL->>YT: op 'add' (+ 'moveToTop' for the best one)
         YT->>B: add / moveToTop
         B->>A: playlistItems.insert / update
     end
     CL->>YT: op 'report' {added, skipped, note}
     YT->>B: report
-    B->>B: lastReview + newVideos w storage.local,<br/>licznik na ikonie
+    B->>B: lastReview + newVideos in storage.local,<br/>counter on the icon
 ```
 
-### Jak się dowiesz, co doszło
+The bridge between the page and the extension is `window.postMessage`. content.js lets through only `status`, `list`, `add`, `moveToTop`, `search`, `create` and `report`. Removing videos and topics works only by clicking in the interface.
 
-- **Pasek na stronie głównej**: „Dzisiejszy przegląd (8:56): dodano 3 filmy (Szkolenie: 2, …)”, a w **Szczegółach** tytuły, kanały i powód wyboru.
-- Jeśli po 9:30 nie ma dzisiejszego raportu, pasek ma czerwony brzeg i mówi, że przeglądu nie było (Mac uśpiony albo Chrome zamknięty o 8:54).
-- **Etykieta „Nowe”** na filmach z przeglądu, dopóki ich nie zaczniesz.
-- **Licznik na ikonie wtyczki**: ile nowych filmów czeka (po 14 dniach film przestaje być „nowy”).
+### How you find out what was added
 
-Most między stroną a wtyczką to `window.postMessage`. content.js przepuszcza tylko operacje `status`, `list`, `add`, `moveToTop`, `search`, `create`, `report`. Usuwanie filmów i tematów działa tylko po kliknięciu w interfejsie.
+- **Bar on the home page**: "Today's review (8:56): added 3 videos (Szkolenie: 2, …)", with titles, channels and the reason for each pick under **Details**.
+- If there is no report for today by 9:30, the bar gets a red edge and says the review did not run (Mac asleep or Chrome closed at 8:54).
+- **"New" label** on videos from the review until you start them.
+- **Counter on the extension icon**: how many new videos are waiting (a video stops being "new" after 14 days).
 
-## Limity API
+## API quota
 
-YouTube Data API daje projektowi 10 000 jednostek dziennie za darmo.
+The YouTube Data API gives a project 10,000 units a day for free.
 
-| Operacja | Koszt | Kiedy |
+| Operation | Cost | When |
 | --- | --- | --- |
-| `playlistItems.list`, `videos.list` | 1 | Każde wejście na stronę główną, po 1–4 na temat |
-| `playlists.insert`, `playlistItems.insert/update/delete` | 50 | Nowy temat, dodanie, przesunięcie, usunięcie filmu |
-| `search.list` | 100 | Tylko codzienny przegląd |
+| `playlistItems.list`, `videos.list` | 1 | Every home page visit, 1–4 per topic |
+| `playlists.insert`, `playlistItems.insert/update/delete` | 50 | New topic, adding, moving or removing a video |
+| `search.list` | 100 | Daily review only |
 
-Dzienny przegląd z kilkoma wyszukiwaniami i kilkunastoma dodaniami zużywa około 1500 jednostek, więc zostaje dużo zapasu.
+A daily review with a few searches and a dozen additions uses about 1,500 units, so there is plenty of headroom.
 
-## Pierwsze uruchomienie
+## First run
 
-### 1. Projekt w Google Cloud (raz)
+### 1. Google Cloud project (once)
 
-1. [console.cloud.google.com](https://console.cloud.google.com) → nowy projekt, np. `youtube-tematy`.
+1. [console.cloud.google.com](https://console.cloud.google.com) → new project, e.g. `youtube-tematy`.
 2. **APIs & Services → Library → YouTube Data API v3 → Enable**.
-3. **Google Auth Platform → Branding/Audience**: typ **External**, status **Testing**, w **Test users** dodaj swój adres Gmail.
+3. **Google Auth Platform → Branding/Audience**: type **External**, status **Testing**; add your Gmail address under **Test users**.
 4. **Clients → Create client**:
    - Application type: **Web application**
    - Authorized redirect URI: `https://kgpnihghmbcaepihdcnnnpnfodmfhffk.chromiumapp.org/`
-5. Skopiuj **Client ID** (kończy się na `.apps.googleusercontent.com`). Client secret nie jest potrzebny.
+5. Copy the **Client ID** (it ends with `.apps.googleusercontent.com`). The client secret is not needed.
 
-Adres przekierowania zależy od ID wtyczki. ID jest stałe (`kgpnihghmbcaepihdcnnnpnfodmfhffk`), bo `manifest.json` zawiera klucz publiczny w polu `key`.
+The redirect URI depends on the extension ID. The ID is fixed (`kgpnihghmbcaepihdcnnnpnfodmfhffk`) because `manifest.json` contains a public key in the `key` field.
 
-### 2. Wtyczka
+### 2. Extension
 
-1. `chrome://extensions` → **Załaduj rozpakowane** → folder `youtube-topics`.
-2. Wejdź na youtube.com, wklej Client ID w panelu i kliknij **Połącz z kontem YouTube**.
-3. Google pokaże ostrzeżenie „Google nie zweryfikował tej aplikacji”. To normalne dla projektu w trybie testowym: **Kontynuuj** i zgoda na dostęp do YouTube.
-4. Dodaj temat. Wtyczka założy prywatną playlistę o tej nazwie.
+1. `chrome://extensions` → **Load unpacked** → the `youtube-topics` folder.
+2. Open youtube.com, paste the Client ID into the panel and click **Połącz z kontem YouTube** (Connect YouTube account).
+3. Google shows "Google hasn't verified this app". This is expected for a project in Testing mode: **Continue** and allow access to YouTube.
+4. Add a topic. The extension creates a private playlist with that name, or you can paste a link to an existing playlist.
 
-## Pliki
+## Files
 
-| Plik | Rola |
+| File | Role |
 | --- | --- |
-| `manifest.json` | Uprawnienia: `storage`, `identity`, dostęp do `googleapis.com`; stały klucz ID |
-| `background.js` | Logowanie, wszystkie zapytania do YouTube Data API, przełącznik na ikonie |
-| `content.js` | Strona główna z tematami, panel połączenia, śledzenie postępu, most dla codziennego przeglądu |
-| `style.css` | Ukrywanie polecanych i wygląd tematów (jasny i ciemny motyw) |
+| `manifest.json` | Permissions: `storage`, `identity`, access to `googleapis.com`; fixed ID key |
+| `background.js` | Sign-in, all YouTube Data API requests, review report, icon toggle and counter |
+| `content.js` | Home page with topics, connect panel, progress tracking, bridge for the daily review |
+| `style.css` | Hiding recommendations and the topic layout (light and dark theme) |
